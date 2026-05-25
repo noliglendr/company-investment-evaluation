@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Company Investment Evaluation</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy-900: #0a1628;
+      --navy-800: #0f1f3a;
+      --navy-700: #152a4a;
+      --navy-600: #1e3a5f;
+      --gold-400: #d4a853;
+      --gold-500: #c9a227;
+      --gold-600: #b8922a;
+      --text-primary: #e8edf5;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --verdict-strong-buy: #16a34a;
+      --verdict-buy: #4ade80;
+      --verdict-hold: #eab308;
+      --verdict-avoid: #dc2626;
+      --card-bg: rgba(21, 42, 74, 0.6);
+      --border: rgba(201, 162, 39, 0.25);
+      --radius: 12px;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(160deg, var(--navy-900) 0%, var(--navy-800) 40%, #0d1a2e 100%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 3rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    header h1 {
+      font-size: clamp(1.5rem, 4vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, var(--text-primary) 0%, var(--gold-400) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      margin-top: 0.5rem;
+    }
+
+    .form-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gold-400);
+      margin-bottom: 0.4rem;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: var(--navy-900);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-size: 1rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--gold-500);
+      box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.15);
+    }
+
+    input[type="text"]::placeholder {
+      color: var(--text-muted);
+    }
+
+    .btn-submit {
+      grid-column: 1 / -1;
+      margin-top: 0.5rem;
+      padding: 0.9rem 1.5rem;
+      background: linear-gradient(135deg, var(--gold-500) 0%, var(--gold-600) 100%);
+      color: var(--navy-900);
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+      letter-spacing: 0.02em;
+    }
+
+    .btn-submit:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(201, 162, 39, 0.35);
+    }
+
+    .btn-submit:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .loading {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.25rem;
+      padding: 3rem 1rem;
+      margin-top: 2rem;
+    }
+
+    .loading.visible { display: flex; }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 3px solid var(--navy-600);
+      border-top-color: var(--gold-500);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      color: var(--text-secondary);
+      font-size: 1rem;
+    }
+
+    .error-message {
+      display: none;
+      margin-top: 1.5rem;
+      padding: 1rem 1.25rem;
+      background: rgba(220, 38, 38, 0.12);
+      border: 1px solid rgba(220, 38, 38, 0.35);
+      border-radius: var(--radius);
+      color: #fca5a5;
+      text-align: center;
+      font-size: 0.95rem;
+    }
+
+    .error-message.visible { display: block; }
+
+    .report {
+      display: none;
+      margin-top: 2rem;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    .report.visible {
+      display: block;
+      opacity: 1;
+    }
+
+    .report-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+      padding: 1.5rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .report-company h2 {
+      font-size: 1.5rem;
+      color: var(--text-primary);
+    }
+
+    .report-company .website {
+      color: var(--gold-400);
+      font-size: 0.9rem;
+      text-decoration: none;
+    }
+
+    .verdict-badge {
+      padding: 0.65rem 1.5rem;
+      border-radius: 999px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .verdict-strong-buy { background: var(--verdict-strong-buy); color: #fff; }
+    .verdict-buy { background: var(--verdict-buy); color: var(--navy-900); }
+    .verdict-hold { background: var(--verdict-hold); color: var(--navy-900); }
+    .verdict-avoid { background: var(--verdict-avoid); color: #fff; }
+
+    .confidence-block {
+      width: 100%;
+      margin-top: 0.25rem;
+    }
+
+    .confidence-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.4rem;
+    }
+
+    .confidence-bar-track {
+      height: 10px;
+      background: var(--navy-900);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .confidence-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-600), var(--gold-400));
+      border-radius: 999px;
+      transition: width 0.8s ease;
+      min-width: 0;
+    }
+
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(6px);
+    }
+
+    .card h3 {
+      font-size: 1.05rem;
+      color: var(--gold-400);
+      margin-bottom: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card-content {
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      white-space: pre-wrap;
+    }
+
+    .card-content ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .card-content ul li {
+      position: relative;
+      padding-left: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .card-content ul li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: var(--gold-500);
+      font-weight: bold;
+    }
+
+    .footer-note {
+      text-align: center;
+      margin-top: 2.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Company Investment Evaluation</h1>
+      <p>AI-powered research report for informed investment decisions</p>
+    </header>
+
+    <div class="form-card">
+      <form id="evaluation-form">
+        <div class="form-grid">
+          <div>
+            <label for="company-name">Company Name</label>
+            <input type="text" id="company-name" name="company" placeholder="e.g. Tesla, Inc." required>
+          </div>
+          <div>
+            <label for="company-website">Company Website</label>
+            <input type="text" id="company-website" name="website" placeholder="e.g. tesla.com" required>
+          </div>
+          <button type="submit" class="btn-submit" id="submit-btn">Generate Report</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="loading" id="loading" aria-live="polite">
+      <div class="spinner" role="status" aria-label="Loading"></div>
+      <p class="loading-text">Researching company data...</p>
+    </div>
+
+    <div class="error-message" id="error-message" role="alert"></div>
+
+    <div class="report" id="report">
+      <div class="report-header">
+        <div class="report-company">
+          <h2 id="report-company-name"></h2>
+          <a class="website" id="report-website" href="#" target="_blank" rel="noopener noreferrer"></a>
+          <div class="confidence-block">
+            <div class="confidence-label">
+              <span>Confidence Score</span>
+              <span id="confidence-value">— / 10</span>
+            </div>
+            <div class="confidence-bar-track">
+              <div class="confidence-bar-fill" id="confidence-bar" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+        <div class="verdict-badge" id="verdict-badge"></div>
+      </div>
+
+      <div class="cards">
+        <section class="card">
+          <h3>🏢 Executive Summary</h3>
+          <div class="card-content" id="section-executive-summary"></div>
+        </section>
+        <section class="card">
+          <h3>💰 Financial Health</h3>
+          <div class="card-content" id="section-financial-health"></div>
+        </section>
+        <section class="card">
+          <h3>📰 Recent News</h3>
+          <div class="card-content" id="section-recent-news"></div>
+        </section>
+        <section class="card">
+          <h3>👤 Leadership Assessment</h3>
+          <div class="card-content" id="section-leadership"></div>
+        </section>
+        <section class="card">
+          <h3>⚠️ Risks</h3>
+          <div class="card-content" id="section-risks"></div>
+        </section>
+        <section class="card">
+          <h3>📈 Upside Projection</h3>
+          <div class="card-content" id="section-upside"></div>
+        </section>
+      </div>
+
+      <p class="footer-note">Powered by AI research</p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var WEBHOOK_URL = "https://noliglen.app.n8n.cloud/webhook/investment-report";
+      var ERROR_MSG = "Could not verify company data. Please check the name and website.";
+
+      var form = document.getElementById("evaluation-form");
+      var submitBtn = document.getElementById("submit-btn");
+      var loading = document.getElementById("loading");
+      var errorEl = document.getElementById("error-message");
+      var reportEl = document.getElementById("report");
+
+      var verdictClasses = {
+        "strong buy": "verdict-strong-buy",
+        "buy": "verdict-buy",
+        "hold": "verdict-hold",
+        "avoid": "verdict-avoid"
+      };
+
+      function hideAll() {
+        loading.classList.remove("visible");
+        errorEl.classList.remove("visible");
+        reportEl.classList.remove("visible");
+        errorEl.textContent = "";
+      }
+
+      function setLoading(on) {
+        submitBtn.disabled = on;
+        if (on) {
+          hideAll();
+          loading.classList.add("visible");
+        } else {
+          loading.classList.remove("visible");
+        }
+      }
+
+      function showError(msg) {
+        hideAll();
+        errorEl.textContent = msg;
+        errorEl.classList.add("visible");
+      }
+
+      function normalizeWebsite(url) {
+        if (!url) return "";
+        var trimmed = url.trim();
+        if (!/^https?:\/\//i.test(trimmed)) {
+          return "https://" + trimmed.replace(/^\/+/, "");
+        }
+        return trimmed;
+      }
+
+      function getField(data, keys) {
+        for (var i = 0; i < keys.length; i++) {
+          if (data[keys[i]] !== undefined && data[keys[i]] !== null && data[keys[i]] !== "") {
+            return data[keys[i]];
+          }
+        }
+        return "";
+      }
+
+      function formatContent(value) {
+        if (value === null || value === undefined) return "—";
+        if (Array.isArray(value)) return value.join("\n");
+        return String(value);
+      }
+
+      function renderRisks(risks) {
+        var el = document.getElementById("section-risks");
+        if (!risks) {
+          el.textContent = "—";
+          return;
+        }
+        var items = Array.isArray(risks)
+          ? risks
+          : String(risks).split(/\n|;/).map(function (s) { return s.trim(); }).filter(Boolean);
+        if (items.length === 0) {
+          el.textContent = formatContent(risks);
+          return;
+        }
+        var ul = document.createElement("ul");
+        items.forEach(function (item) {
+          var li = document.createElement("li");
+          li.textContent = item;
+          ul.appendChild(li);
+        });
+        el.innerHTML = "";
+        el.appendChild(ul);
+      }
+
+      function verdictClass(verdict) {
+        var key = String(verdict || "").toLowerCase().trim();
+        return verdictClasses[key] || "verdict-hold";
+      }
+
+      function parseResponse(raw) {
+        if (typeof raw === "string") {
+          return JSON.parse(raw);
+        }
+        return raw;
+      }
+
+      function renderReport(data, companyName, website) {
+        var verdict = getField(data, ["verdict", "Verdict", "recommendation"]);
+        var confidence = getField(data, ["confidence", "confidenceScore", "confidence_score", "Confidence"]);
+        var score = Math.min(10, Math.max(1, parseFloat(confidence) || 0));
+
+        document.getElementById("report-company-name").textContent =
+          getField(data, ["company", "companyName", "name"]) || companyName;
+        var siteEl = document.getElementById("report-website");
+        var displaySite = website.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+        siteEl.textContent = displaySite;
+        siteEl.href = normalizeWebsite(website);
+
+        var badge = document.getElementById("verdict-badge");
+        badge.textContent = verdict || "Hold";
+        badge.className = "verdict-badge " + verdictClass(verdict);
+
+        document.getElementById("confidence-value").textContent =
+          score ? score + " / 10" : "— / 10";
+        document.getElementById("confidence-bar").style.width =
+          score ? (score / 10 * 100) + "%" : "0%";
+
+        document.getElementById("section-executive-summary").textContent = formatContent(
+          getField(data, ["executiveSummary", "executive_summary", "Executive Summary", "summary"])
+        );
+        document.getElementById("section-financial-health").textContent = formatContent(
+          getField(data, ["financialHealth", "financial_health", "Financial Health"])
+        );
+        document.getElementById("section-recent-news").textContent = formatContent(
+          getField(data, ["recentNews", "recent_news", "Recent News", "news"])
+        );
+        document.getElementById("section-leadership").textContent = formatContent(
+          getField(data, ["leadershipAssessment", "leadership_assessment", "Leadership Assessment", "leadership"])
+        );
+        renderRisks(getField(data, ["risks", "Risks", "risk"]));
+        document.getElementById("section-upside").textContent = formatContent(
+          getField(data, ["upsideProjection", "upside_projection", "Upside Projection", "upside"])
+        );
+
+        hideAll();
+        reportEl.classList.add("visible");
+        requestAnimationFrame(function () {
+          reportEl.style.opacity = "0";
+          requestAnimationFrame(function () {
+            reportEl.style.opacity = "1";
+          });
+        });
+      }
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var company = document.getElementById("company-name").value.trim();
+        var website = document.getElementById("company-website").value.trim();
+        if (!company || !website) return;
+
+        setLoading(true);
+
+        fetch(WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ company: company, website: website })
+        })
+          .then(function (res) {
+            return res.text().then(function (text) {
+              return { ok: res.ok, text: text };
+            });
+          })
+          .then(function (result) {
+            setLoading(false);
+            var data;
+            try {
+              data = parseResponse(result.text);
+              if (typeof data === "string") {
+                data = parseResponse(data);
+              }
+            } catch (err) {
+              showError(ERROR_MSG);
+              return;
+            }
+            if (!result.ok || (data && data.error)) {
+              showError(ERROR_MSG);
+              return;
+            }
+            renderReport(data, company, website);
+          })
+          .catch(function () {
+            setLoading(false);
+            showError(ERROR_MSG);
+          });
+      });
+    })();
+  </script>
+</body>
+</html>
